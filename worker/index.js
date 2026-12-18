@@ -12,7 +12,7 @@ function empty(status, more = {}) {
 }
 
 // Browsers probe MP3s with single ordinary, open-ended, and suffix byte ranges.
-export function parseRange(header, size) {
+function parseRange(header, size) {
   const match = /^bytes=(\d*)-(\d*)$/i.exec(header.trim());
   if (!match || (!match[1] && !match[2])) return null;
   const offset = match[1] ? Number(match[1]) : Math.max(0, size - Number(match[2]));

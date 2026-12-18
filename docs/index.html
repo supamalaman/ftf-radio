@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>FTF Radio • For The Free</title>
+  <meta name="theme-color" content="#0b1b26">
+  <meta name="description" content="Tune in to For The Free, broadcasting from Honolulu around the clock. One shared station, 125 tracks and a fresh shuffle every time through.">
+  <meta property="og:title" content="FTF Radio • For The Free">
+  <meta property="og:description" content="From Honolulu, 24/7. Hear the same song as everyone else on the dial. A new shuffle every 125 tracks.">
+  <meta property="og:url" content="https://supamalaman.github.io/ftf-radio/">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://supamalaman.github.io/ftf-radio/assets/on-air.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="FTF Radio over a sunset on the Honolulu shoreline">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://supamalaman.github.io/ftf-radio/">
+  <link rel="icon" type="image/svg+xml" href="assets/ftf.svg">
+  <link rel="preconnect" href="https://ftf-radio.supamalaman.workers.dev" crossorigin>
+  <link rel="preload" href="assets/fonts/yellowtail.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/shore.webp" as="image">
+  <link rel="stylesheet" href="station.css">
+  <script type="module" src="player.js"></script>
+</head>
+<body data-state="idle">
+  <div class="shore" aria-hidden="true"></div>
+  <header class="mast">
+    <div class="station-id">
+      <div class="place">
+        <svg width="22" height="22" viewBox="0 0 24 24" class="antenna" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <circle cx="12" cy="9" r="1.6" fill="currentColor"/>
+          <path d="M7.9 5a5.7 5.7 0 0 0 0 8M16.1 5a5.7 5.7 0 0 1 0 8M5 2.2a9.7 9.7 0 0 0 0 13.6M19 2.2a9.7 9.7 0 0 1 0 13.6M12 10 8 22m4-12 4 12M9.6 18h4.8"/>
+        </svg>
+        <div><div>Honolulu<span>, HI</span></div><time id="clock">--:--:-- HST</time></div>
+      </div>
+      <button id="share" type="button" title="Copy station link">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="m9 15 6-6M13 5.5l2-2a4 4 0 1 1 5.6 5.7l-3.8 3.9a4 4 0 0 1-5.6 0M11 18.5l-2 2a4 4 0 1 1-5.6-5.7l3.8-3.9a4 4 0 0 1 5.6 0"/></svg>
+        <span id="share-label">Copy link</span>
+      </button>
+    </div>
+    <h1 class="logo">
+      <span class="sr">FTF Radio · For The Free</span>
+      <svg viewBox="0 0 360 126" aria-hidden="true">
+        <g transform="translate(30 10) skewX(-12)">
+          <path fill="#f9e8bd" d="M53 0H142V26H85V43H130V68H85V104H53ZM148 0H244V26H212V104H180V26H148ZM250 0H340V26H282V43H328V68H282V104H250Z"/>
+          <path fill="#ffd16c" d="M-6 0H46V12H-6Z"/>
+          <path fill="#ff8742" d="M-6 17H46V29H-6Z"/>
+          <path fill="#f04b32" d="M-6 34H46V46H-6Z"/>
+        </g>
+      </svg>
+      <span aria-hidden="true" class="script">Radio<svg viewBox="0 0 190 26"><path d="M2 22Q57 1 180 3Q189 4 186 7Q85 7 7 25Z" fill="currentColor"/></svg></span>
+    </h1>
+  </header>
+  <main>
+    <section class="deck" aria-label="Station player">
+      <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
+      <div class="badge" aria-hidden="true">
+        <b><i></i>For The Free</b>
+        <span class="vent"></span>
+        <span class="model"><svg width="24" height="14" viewBox="0 0 24 14" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="7" cy="7" r="5.5"/><circle cx="17" cy="7" r="5.5"/></svg>Stereo <strong>FT-125</strong></span>
+      </div>
+      <div class="equipment">
+        <div class="bay" aria-hidden="true">
+          <div class="cassette" id="cassette">
+            <span class="screw tl"></span><span class="screw tr"></span><span class="screw bl"></span><span class="screw br"></span>
+            <div class="label">
+              <div class="writing"><b id="side">A</b><span>For The Free</span><i id="number"></i></div>
+              <div class="stripes"></div>
+              <div class="wheels">
+                <div class="film"><i class="wound"></i><i class="wound"></i><div class="measure"></div></div>
+                <div class="reel"><i></i></div><div class="reel"><i></i></div>
+              </div>
+              <div class="footnote"><b>FTF<em>◢</em></b><small id="tape-id">HONOLULU</small><strong id="tape-type">C90</strong></div>
+            </div>
+            <div class="plate"><i></i><i></i><span class="screw"></span><i></i><i></i></div>
+          </div>
+        </div>
+        <div class="receiver">
+          <div class="screen">
+            <div class="display">
+              <div class="signal">
+                <span class="pilot"><i></i>On air</span>
+                <span id="status">24/7</span>
+                <div class="meter" aria-hidden="true"><i></i><i></i></div>
+              </div>
+              <div class="now" aria-live="polite" aria-atomic="true">
+                <h2 id="title">FTF Radio</h2>
+                <p id="byline"><span id="artist">For The Free</span><span id="credit"></span></p>
+              </div>
+              <div class="scale" aria-hidden="true">
+                <canvas id="wave"></canvas>
+                <div class="notches"></div>
+                <span id="needle"></span>
+              </div>
+              <div class="times"><time id="elapsed">0:00</time><time id="total">0:00</time></div>
+            </div>
+          </div>
+          <div class="controls">
+            <div class="keys">
+              <button id="tune" type="button" disabled>
+                <svg width="22" height="22" viewBox="0 0 22 22" fill="currentColor" aria-hidden="true"><path class="play" d="M4 1.8Q4 .2 5.6 1.2L20 10Q21.5 11 20 12L5.6 20.8Q4 21.8 4 20Z"/><rect class="stop" x="2.5" y="2.5" width="17" height="17" rx="1.6"/></svg>
+                <span>Tune in</span>
+              </button>
+              <button id="mute" type="button" aria-label="Mute" title="Mute" aria-pressed="false">
+                <svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linejoin="round" stroke-width="2" stroke-linecap="round" fill="none"><path d="M2 9h4l5-5v16l-5-5H2Z" fill="currentColor"/><path class="sound" d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/><path class="silent" d="m16 9 6 6m0-6-6 6"/></svg>
+              </button>
+            </div>
+            <div class="loudness">
+              <div class="readout"><label for="volume">Volume</label><span id="volume-text">75%</span></div>
+              <div class="dial">
+                <div id="knob"></div>
+                <input type="range" min="0" max="100" value="75" id="volume" title="Turn or drag to set volume. Arrow keys also work.">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <noscript>Enable JavaScript to tune in to FTF Radio.</noscript>
+    </section>
+    <div id="notice" role="status" aria-live="polite"></div>
+    <section class="log" aria-label="Station log">
+      <div class="log-head">
+        <div class="switch" role="group" aria-label="Show tracks">
+          <button type="button" id="next" aria-pressed="true">Up next</button>
+          <button type="button" id="recent" aria-pressed="false">Recently played</button>
+        </div>
+        <div class="zone">Honolulu time</div>
+      </div>
+      <ol id="lineup" aria-label="Up next"></ol>
+      <button type="button" id="more" hidden><span>Show more</span><svg viewBox="0 0 12 8" width="12" height="8" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 1l5 5 5-5"/></svg></button>
+    </section>
+  </main>
+  <footer>
+    <svg width="30" height="20" viewBox="0 0 30 20" aria-hidden="true"><path fill="currentColor" d="M8 3h6l-4 14H4zm8 0h6l-4 14h-6zm8 0h6l-4 14h-6z"/></svg>
+    <p><strong>For The Free Radio</strong><span>125 tracks · A fresh shuffle every rotation</span></p>
+    <span class="freq">24 / 7</span>
+  </footer>
+  <audio id="audio" preload="none" crossorigin="anonymous" playsinline></audio>
+</body>
+</html>

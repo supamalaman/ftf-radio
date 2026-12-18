@@ -8,9 +8,12 @@
     "test": "node --test tests/station.test.js",
     "preview": "python3 -m http.server 8096 --bind 127.0.0.1 --directory docs",
     "worker:check": "wrangler deploy --dry-run",
-    "worker:deploy": "wrangler deploy"
+    "worker:deploy": "wrangler deploy",
+    "browser": "node tests/browser.mjs"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "playwright-core": "1.66.1",
     "wrangler": "4.176.0"
   }
 }
