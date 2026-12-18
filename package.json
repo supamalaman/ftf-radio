@@ -1,0 +1,16 @@
+{
+  "name": "ftf-radio",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "For The Free Radio • Honolulu",
+  "scripts": {
+    "test": "node --test tests/station.test.js",
+    "preview": "python3 -m http.server 8096 --bind 127.0.0.1 --directory docs",
+    "worker:check": "wrangler deploy --dry-run",
+    "worker:deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "4.176.0"
+  }
+}
