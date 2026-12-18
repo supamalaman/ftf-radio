@@ -35,7 +35,7 @@ export function makeClock() {
 export function receiver(audio, station, clock, update) {
   let wanted = false;
   let waitingForNetwork = false;
-  let activeStart = null;
+  let activeStart = null, activeId = null;
   let state = 'idle';
   let generation = 0;
   let attempts = 0;
@@ -87,7 +87,7 @@ export function receiver(audio, station, clock, update) {
   async function warm(slot) {
     if (nextFile || navigator.connection?.saveData || !navigator.onLine) return;
     const next = station.relative(slot, 1);
-    const item = {start: next.start, abort: new AbortController(), blob: null};
+    const item = {id: next.track.id, start: next.start, abort: new AbortController(), blob: null};
     nextFile = item;
     try {
       const response = await fetch(source(next), {signal: item.abort.signal});
@@ -153,7 +153,8 @@ export function receiver(audio, station, clock, update) {
     const now = clock.now();
     const slot = station.at(now);
     activeStart = slot.start;
-    const ready = nextFile?.start === slot.start ? nextFile.blob : null;
+    activeId = slot.track.id;
+    const ready = nextFile?.start === slot.start && nextFile.id === slot.track.id ? nextFile.blob : null;
     discard();
     releaseURL();
     if (ready) localURL = URL.createObjectURL(ready);
@@ -179,7 +180,7 @@ export function receiver(audio, station, clock, update) {
     }
     const now = clock.now();
     const slot = station.at(now);
-    if (slot.start !== activeStart) {
+    if (slot.start !== activeStart || slot.track.id !== activeId) {
       attempts = 0;
       join();
       return;

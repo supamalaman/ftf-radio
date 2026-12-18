@@ -1,12 +1,11 @@
-import {tracks} from './catalog.js';
-import {createStation} from './schedule.js';
+import {liveStation} from './program.js';
 import {display} from './display.js';
 import {makeClock, receiver} from './receiver.js';
 
 const $ = id => document.getElementById(id);
 const audio = $('audio'), volume = $('volume'), mute = $('mute'), toggle = $('tune');
 const clock = makeClock();
-const station = createStation(tracks);
+const station = liveStation();
 const render = display(station);
 const radio = receiver(audio, station, clock, (state, message) => {
   document.body.dataset.state = state;
@@ -16,19 +15,66 @@ const radio = receiver(audio, station, clock, (state, message) => {
 });
 
 function refresh() {
+  if (!station.count) return;
   const now = clock.now();
   if (!document.hidden) render(now);
   radio.tick();
 }
+let loadingProgram = false;
+let retryProgram;
+async function readProgram() {
+  if (loadingProgram) return;
+  loadingProgram = true;
+  clearTimeout(retryProgram);
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), 8500);
+  const first = !station.count;
+  if (first) {
+    toggle.disabled = true;
+    toggle.querySelector('span').textContent = 'Loading';
+    $('next').disabled = $('recent').disabled = true;
+  }
+  try {
+    const url = new URL('https://ftf-radio.supamalaman.workers.dev/program');
+    if (station.revision) url.searchParams.set('known',station.revision);
+    const res = await fetch(url, {cache:'no-store', signal:abort.signal});
+    if (!first && res.status === 204) return;
+    if (!res.ok) throw new Error('Unavailable');
+    if (station.replace(await res.json())) {
+      $('count').textContent = station.count + ' tracks';
+      if (first) {
+        toggle.disabled = $('next').disabled = $('recent').disabled = false;
+        toggle.querySelector('span').textContent = 'Tune in';
+        $('notice').textContent = '';
+      }
+      refresh();
+    }
+  } catch {
+    // A transient catalog outage must not interrupt a buffered show.
+    if (!station.count) {
+      toggle.disabled = false;
+      toggle.querySelector('span').textContent = 'Retry';
+      $('notice').textContent = 'Could not load the station. Check your connection and press Retry.';
+    }
+    retryProgram = setTimeout(readProgram, 15000);
+  } finally {
+    clearTimeout(timer);
+    loadingProgram = false;
+  }
+}
 function sync(force) {
   refresh();
   clock.calibrate(force).then(refresh);
+  void readProgram();
 }
 sync(true);
-toggle.disabled = false;
-toggle.onclick = () => { radio.toggle(); refresh(); };
+toggle.onclick = () => {
+  if (!station.count) return sync(true);
+  radio.toggle();
+  refresh();
+};
 setInterval(refresh, 250);
-setInterval(() => { if (!document.hidden || !audio.paused) sync(false); }, 30 * 60 * 1000);
+setInterval(() => { if (!document.hidden || !audio.paused) sync(false); }, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(true); });
 addEventListener('pageshow', e => { if (e.persisted) sync(true); });
 addEventListener('online', () => sync(true));

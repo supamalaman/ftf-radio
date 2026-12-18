@@ -1,17 +1,23 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createHash} from 'node:crypto';
-import {tracks} from '../docs/catalog.js';
+import {liveStation, publicProgram} from '../docs/program.js';
 import {EPOCH, createStation} from '../docs/schedule.js';
 import worker from '../worker/index.js';
-import files from '../worker/files.json' with {type: 'json'};
+// Exercise changes without depending on private media or the current release.
+const tracks = Array.from({length:125}, (_,i)=>({
+  id:(i + 1).toString(16).padStart(32,'0'), artist:'Test artist', title:'Test '+i,
+  ms:55000+i*185, bytes:64000+i*100, md5:'f'.repeat(32), wave:'u'.repeat(180)
+}));
+const files = Object.fromEntries(tracks.map(t=>[t.id+'.mp3',[t.bytes,t.md5]]));
+const program = {schema:1,epoch:EPOCH,revision:'a'.repeat(32),tracks};
 
 const station = createStation(tracks);
 const ids = slots => slots.map(s => s.track.id);
 
 test('catalog, waveform, and public media allowlist agree', () => {
   assert.equal(station.count, 125);
-  assert.equal(station.length, 18745241);
+  assert.equal(station.length, tracks.reduce((t,x)=>t+x.ms,0));
   assert.equal(Object.keys(files).length, tracks.length);
   for (const t of tracks) {
     assert.match(t.id, /^[a-f0-9]{32}$/);
@@ -68,7 +74,8 @@ const file = Object.keys(files)[0], path = '/radio/' + file;
 const [size,etag] = files[file];
 const mock = {
   async head(key) { assert.equal(key, 'radio/' + file); return {size,etag}; },
-  async get(key, {range}) {
+  async get(key, {range} = {}) {
+    if (key === 'station/v1.json') return {size:55000, json:async()=>program};
     const meta = await this.head(key);
     return {...meta, body: new Uint8Array(range?.length ?? size)};
   }
@@ -103,8 +110,46 @@ test('only published paths, GET and HEAD can fetch audio', async () => {
     assert.equal((await send(bad)).status,404);
   }
   assert.equal((await send(path,{},'PUT')).status,405);
-  assert.equal((await send(path,{},'GET',{get:async()=>null})).status,404);
+  assert.equal((await send(path,{},'GET',{get:async key=>key==='station/v1.json'?mock.get(key):null})).status,404);
   const r = await send('/clock');
   assert.equal(r.headers.get('Cache-Control'),'no-store');
   assert(Math.abs(Date.now()-(await r.json()).now)<1000);
+});
+
+test('the program is projected, read-only, and supports lightweight version checks', async () => {
+  const extra = {...program, notes:'private', tracks:tracks.map(t=>({...t, filename:'never'}))};
+  const origin = {get:async()=>({size:1000, json:async()=>extra})};
+  const r = await send('/program',{},'GET',origin);
+  assert.deepEqual(await r.json(),program);
+  assert.equal(r.headers.get('Cache-Control'),'no-store');
+  assert.equal((await send('/program?known='+program.revision)).status,204);
+  assert.equal((await send('/program',{'If-None-Match':r.headers.get('ETag')})).status,304);
+  assert.equal((await send('/program',{},'POST')).status,405);
+  assert.equal((await send('/station/v1.json')).status,404);
+  assert.equal((await send('/program',{},'HEAD')).body,null);
+  const disabled = {get:async key=>{
+    assert.equal(key,'station/v1.json');
+    return {size:64000,json:async()=>({...program,tracks:tracks.slice(1)})};
+  }};
+  assert.equal((await send(path,{},'GET',disabled)).status,404);
+  assert.equal((await send(path,{},'HEAD',disabled)).status,404);
+});
+
+test('credit changes update the visible slot without shifting the music', () => {
+  const live = liveStation();
+  assert.equal(live.count,0);
+  live.replace(program);
+  const now = EPOCH + 42893221;
+  const before = live.at(now);
+  const edit = structuredClone(program);
+  edit.revision = 'b'.repeat(32);
+  edit.tracks.find(t=>t.id===before.track.id).title = 'Corrected title';
+  assert(live.replace(edit));
+  assert.equal(live.at(now).start,before.start);
+  assert.equal(live.at(now).track.id,before.track.id);
+  assert.equal(live.at(now).track.title,'Corrected title');
+  assert(!live.replace(edit));
+  assert.throws(()=>live.replace({...edit,tracks:[]}));
+  assert.throws(()=>publicProgram({...edit,tracks:[...tracks,tracks[1]]}));
+  assert.equal(live.at(now).track.title,'Corrected title');
 });

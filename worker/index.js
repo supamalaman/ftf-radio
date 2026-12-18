@@ -1,4 +1,12 @@
-import files from './files.json' with { type: 'json' };
+import {publicProgram} from '../docs/program.js';
+
+const programKey = 'station/v1.json';
+
+async function loadProgram(bucket) {
+  const file = await bucket.get(programKey);
+  if (!file || file.size > 5000000) throw new Error('Missing or oversized program');
+  return publicProgram(await file.json());
+}
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -40,16 +48,33 @@ export default {
       return new Response(method === 'HEAD' ? null : JSON.stringify({now: Date.now()}), {headers: h});
     }
 
-    // Never pass an arbitrary pathname to R2. The list pins both key and content.
+    // Only the private operator can replace the program object. Neither
+    // disabled recordings nor the R2 namespace are addressable by a listener.
     const file = /^\/radio\/([0-9a-f]{32}\.mp3)$/.exec(path)?.[1];
-    if (!file || !Object.hasOwn(files, file)) return empty(404);
-    const [size, checksum] = files[file];
+    if (!file && path !== '/program') return empty(404);
+    let program;
+    try {
+      program = await loadProgram(env.AUDIO);
+    } catch {
+      console.error(JSON.stringify({event: 'program_unavailable'}));
+      return empty(503, {'Retry-After': '5'});
+    }
+    if (path === '/program') {
+      const etag = '"' + program.revision + '"';
+      if (headers.get('If-None-Match') === etag) return empty(304, {ETag: etag});
+      if (new URL(request.url).searchParams.get('known') === program.revision) return empty(204);
+      const response = {...cors, ETag: etag, 'Cache-Control':'no-store', 'Content-Type':'application/json'};
+      return new Response(method === 'HEAD' ? null : JSON.stringify(program), {headers:response});
+    }
+    const track = program.tracks.find(t => file === t.id + '.mp3');
+    if (!track) return empty(404);
+    const {bytes:size, md5:checksum} = track;
     const etag = '"' + checksum + '"';
     const media = {
       ...cors,
       'Content-Type': 'audio/mpeg',
       'Accept-Ranges': 'bytes',
-      'Cache-Control': 'public, max-age=31536000, immutable, no-transform',
+      'Cache-Control': 'private, no-cache, no-transform',
       ETag: etag
     };
     const tags = headers.get('If-None-Match')?.split(',').map(tag => tag.trim().replace(/^W\//, ''));

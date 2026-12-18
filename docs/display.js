@@ -150,7 +150,7 @@ export function display(station) {
   document.fonts.ready.then(measure);
   return now => {
     const slot = station.at(now);
-    if (slot.start !== current?.start) tune(slot);
+    if (slot !== current) tune(slot);
     const offset = now - slot.start;
     const second = Math.floor(now / 1000);
     if (lastSecond !== second) {

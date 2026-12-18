@@ -4,14 +4,16 @@ import assert from 'node:assert/strict';
 import {chromium, webkit} from 'playwright-core';
 import {AxeBuilder} from '@axe-core/playwright';
 import {createStation} from '../docs/schedule.js';
-import {tracks} from '../docs/catalog.js';
+import {publicProgram} from '../docs/program.js';
 
 const url = process.env.SITE || 'http://127.0.0.1:8096/';
 const apple = process.env.ENGINE === 'webkit';
 const browser = apple ? await webkit.launch() : await chromium.launch({
   executablePath:process.env.FTF_CHROME, args:['--mute-audio','--disable-background-networking']
 });
-const station = createStation(tracks);
+const endpoint = 'https://ftf-radio.supamalaman.workers.dev/program';
+const program = publicProgram(await (await fetch(endpoint)).json());
+const station = createStation(program.tracks,program.epoch);
 const problems = [];
 const waitForState = (p, state, timeout=14000) =>
   p.waitForFunction(s => document.body.dataset.state === s, state, {timeout});
@@ -49,6 +51,7 @@ try {
   p.on('response',r=>{if(r.status()>=400) problems.push(r.status()+' '+r.url());});
   await p.goto(url);
   await p.evaluate(()=>document.fonts.ready);
+  await p.locator('#tune:enabled').waitFor();
   await p.waitForTimeout(700);
   const before = await get(p);
   assert.equal(before.state,'idle');
@@ -62,6 +65,23 @@ try {
     assert(Math.abs(live.position-(Date.now()-slot.start)/1000)<1.5);
     assert(Math.abs(live.duration - slot.track.ms/1000)<0.35);
   }
+  // Simulate a publication in this isolated browser. The actual station
+  // and all real listeners remain on the untouched release.
+  const edited = structuredClone(program);
+  edited.revision = '1'.repeat(32);
+  for (const t of edited.tracks) t.title = 'Revised credit test';
+  await p.route('**/program*',route=>route.fulfill({json:edited,headers:{'Access-Control-Allow-Origin':'*'}}));
+  await p.evaluate(()=>window.dispatchEvent(new Event('online')));
+  await p.waitForFunction(()=>document.querySelector('#title').textContent==='Revised credit test');
+  const after = await get(p);
+  if (slot.end-Date.now()>1500 && live.title===slot.track.title) {
+    assert.equal(after.src,live.src);
+    assert(after.position >= live.position-.25);
+  }
+  await p.unroute('**/program*');
+  await p.evaluate(()=>window.dispatchEvent(new Event('online')));
+  await p.waitForFunction(()=>document.querySelector('#title').textContent!=='Revised credit test');
+  console.log('OK playlist refresh in an open tab without replacing the current song');
   await p.click('#mute');
   assert((await get(p)).muted);
   await p.keyboard.press('m');
